@@ -1,0 +1,4 @@
+.env
+~/.claude/skills-config/
+*.tmp
+*.log

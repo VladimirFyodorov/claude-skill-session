@@ -1,0 +1,47 @@
+name: Skill smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate SKILL.md frontmatter
+        run: |
+          python3 - <<'EOF'
+          import re, sys
+          with open('SKILL.md') as f:
+              content = f.read()
+          m = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
+          if not m:
+              print("ERROR: SKILL.md missing YAML frontmatter")
+              sys.exit(1)
+          front = m.group(1)
+          for field in ['name:', 'description:']:
+              if field not in front:
+                  print(f"ERROR: SKILL.md frontmatter missing '{field}'")
+                  sys.exit(1)
+          print("PASS: SKILL.md frontmatter valid")
+          EOF
+
+      - name: Shellcheck install.sh
+        run: |
+          if [ -f install.sh ]; then
+            bash -n install.sh && echo "PASS: install.sh syntax OK"
+          else
+            echo "SKIP: no install.sh"
+          fi
+
+      - name: Shellcheck tools/
+        run: |
+          if [ -d tools ]; then
+            find tools -name "*.sh" -exec bash -n {} \; && echo "PASS: tools/*.sh syntax OK"
+          else
+            echo "SKIP: no tools/"
+          fi
